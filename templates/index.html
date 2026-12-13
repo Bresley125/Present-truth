@@ -1,0 +1,37 @@
+
+{% extends "base.html" %}
+
+{% block title %}Home | Present-Truth{% endblock %}
+
+{% block content %}
+
+<section class="hero">
+
+    <div class="hero-content">
+        <p class="eyebrow">WELCOME TO PRESENT-TRUTH</p>
+
+        <h1>Sharing the last warning messages<br>Revelation 14:6-12</h1>
+
+        <p>
+            Discover biblical teachings, spiritual encouragement,
+            and messages that bring us closer to God.
+        </p>
+
+        <a href="{{ url_for('main.about') }}" class="hero-btn">
+            Discover Our Mission
+        </a>
+    </div>
+
+</section>
+
+<section class="intro">
+    <h2>Growing Together in God's Word</h2>
+
+    <p>
+        Present-Truth is dedicated to sharing God's Word,
+        spreading biblical truth, and encouraging people
+        in their walk with Christ.
+    </p>
+</section>
+
+{% endblock %}

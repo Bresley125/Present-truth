@@ -1,0 +1,62 @@
+<!DOCTYPE html> 
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Present Truth{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+</head>
+
+<body> 
+  <nav class="navbar">
+  <img src="{{ url_for('static', filename='css/images/present-truth-logo.webp') }}"
+     alt="Present-Truth Logo"
+     style="width: 70px; height: 70px; object-fit: contain;">
+
+        <div class="nav-links">
+    <a href="{{ url_for('main.home') }}">Home</a>
+    <a href="{{ url_for('main.about') }}">About</a>
+    <a href="{{ url_for('main.programs') }}">Programs</a>
+    <a href="{{ url_for('main.contact') }}">Contact</a>
+    <a href="{{ url_for('main.support') }}">Support</a>
+</div>
+
+        <div class="nav-buttons">
+
+    {% if current_user.is_authenticated %}
+
+        <span class="welcome-user">
+            Welcome, {{ current_user.username }}!
+        </span>
+
+    {% else %}
+
+        <a href="{{ url_for('auth.login') }}" class="login-btn">
+            Sign In
+        </a>
+
+        <a href="{{ url_for('auth.register') }}" class="register-btn">
+            Register
+        </a>
+
+    {% endif %}
+
+</div>
+    </nav>
+
+    {% block content %}{% endblock %}
+
+
+ 
+
+
+
+
+
+
+
+
+
+
+</body>

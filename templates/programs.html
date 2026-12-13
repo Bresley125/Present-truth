@@ -1,0 +1,77 @@
+
+{% extends "base.html" %}
+
+{% block title %}Programs | Present-Truth{% endblock %}
+
+{% block content %}
+
+<!-- PROGRAMS HERO -->
+<section class="programs-hero">
+    <h1>Our Programs</h1>
+    <p>Discover our ministry activities and the work being done to spread God's Word.</p>
+</section>
+
+
+<!-- NAIROBI CBD CRUSADES -->
+<section class="program-section">
+
+    <div class="program-heading">
+        <p class="eyebrow">EVANGELISM</p>
+        <h2>Nairobi CBD Crusades</h2>
+        <p>
+            Sharing God's Word and spreading the Gospel
+            through our ongoing crusades in Nairobi CBD.
+        </p>
+    </div>
+
+    <div class="program-gallery">
+        <img src="{{ url_for('static', filename='css/images/crusade1.jpg') }}" alt="Nairobi CBD Crusade">
+        <img src="{{ url_for('static', filename='css/images/crusade2.jpg') }}" alt="Nairobi CBD Crusade">
+        <img src="{{ url_for('static', filename='css/images/crusade3.jpg') }}" alt="Nairobi CBD Crusade">
+    </div>
+
+</section>
+
+
+<!-- BAPTISMS -->
+<section class="program-section">
+
+    <div class="program-heading">
+        <p class="eyebrow">A NEW BEGINNING</p>
+        <h2>Baptisms</h2>
+        <p>
+            Celebrating lives dedicated to Christ
+            through the beautiful experience of baptism.
+        </p>
+    </div>
+
+    <div class="program-gallery">
+        <img src="{{ url_for('static', filename='css/images/baptism1.jpg') }}" alt="Baptism">
+        <img src="{{ url_for('static', filename='css/images/baptism2.jpg') }}" alt="Baptism">
+        <img src="{{ url_for('static', filename='css/images/baptism3.jpg') }}" alt="Baptism">
+    </div>
+
+</section>
+
+
+<!-- OUR CHURCHES -->
+<section class="program-section">
+
+    <div class="program-heading">
+        <p class="eyebrow">OUR COMMUNITY</p>
+        <h2>Our Churches</h2>
+        <p>
+            Discover our church communities, places of worship
+            and fellowship.
+        </p>
+    </div>
+
+    <div class="program-gallery">
+        <img src="{{ url_for('static', filename='css/images/church1.jpg') }}" alt="Our Church">
+        <img src="{{ url_for('static', filename='css/images/church2.jpg') }}" alt="Our Church">
+        <img src="{{ url_for('static', filename='css/images/church3.jpg') }}" alt="Our Church">
+    </div>
+
+</section>
+
+{% endblock %}
