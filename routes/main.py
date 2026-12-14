@@ -32,3 +32,8 @@ def programs():
 @login_required
 def support():
     return render_template("support.html")
+
+@main.route("/lessons")
+@login_required
+def lessons():
+    return render_template("lessons.html")

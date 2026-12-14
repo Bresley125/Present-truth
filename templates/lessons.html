@@ -1,0 +1,47 @@
+
+{% extends "base.html" %}
+
+{% block title %}Lessons | Present-Truth{% endblock %}
+
+{% block content %}
+
+<section class="lessons-section">
+
+    <h1>Bible Lessons</h1>
+    <p>Explore and download our Bible study lessons.</p>
+
+    <div class="lessons-container">
+
+        {% set lessons = [
+            "PROPHECY SEMINAR 2026 Syllabus.pdf",
+            "Questions-on-the-Sealing-Message.pdf",
+            "How The Trinity Got Into The Seventh Day Adventist Church.pdf",
+            "third person of the Godhead Booklet.pdf",
+            "DEFENDING 2520 BY JOELRUM-1.pdf",
+            "1905,loughborough,the Great Second Advent Movement.pdf",
+            
+        ] %}
+
+        {% for pdf in lessons %}
+
+        <div class="lesson-card">
+
+            <h2>{{ pdf[:-4] | replace('-', ' ') | replace('_', ' ') | title }}</h2>
+
+            <p>Download and study this Bible lesson at your own pace.</p>
+
+            <a href="{{ url_for('static', filename='css/pdfs/' ~ pdf) }}"
+               download="{{ pdf }}"
+               class="download-btn">
+                Download PDF
+            </a>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+</section>
+
+{% endblock %}
