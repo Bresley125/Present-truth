@@ -9,7 +9,7 @@
 </head>
 
 <body> 
-  <nav class="navbar">
+  <nav class="navbar" id="top">
   <img src="{{ url_for('static', filename='css/images/present-truth-logo.webp') }}"
      alt="Present-Truth Logo"
      style="width: 70px; height: 70px; object-fit: contain;">
@@ -46,6 +46,48 @@
     </nav>
 
     {% block content %}{% endblock %}
+
+<footer class="site-footer">
+
+    <div class="footer-container">
+
+        <!-- BRAND -->
+        <div class="footer-brand">
+            <div class="footer-logo">
+                <img src="{{ url_for('static', filename='css/images/present-truth-logo.webp') }}" alt="Present-Truth Logo">
+                <h2>PRESENT-TRUTH</h2>
+            </div>
+
+            <p>
+                Sharing God's Word, spreading the Gospel,
+                and changing lives through Christ.
+            </p>
+        </div>
+
+        <!-- ABOUT -->
+        <div class="footer-column">
+            <h3>ABOUT</h3>
+            <a href="{{ url_for('main.about') }}">About Us</a>
+            <a href="{{ url_for('main.programs') }}">Our Programs</a>
+            <a href="{{ url_for('main.contact') }}">Contact Us</a>
+        </div>
+
+        <!-- CONNECT -->
+        <div class="footer-column">
+            <h3>CONNECT</h3>
+            <a href="{{ url_for('main.support') }}">Support Us</a>
+            <a href="https://wa.me/254727741602" target="_blank">WhatsApp</a>
+        </div>
+
+    </div>
+
+    <div class="footer-bottom">
+        <p>© 2026 Present-Truth | All Rights Reserved.</p>
+    </div>
+
+    <a href="#top" class="back-to-top" aria-label="Back to top">↑</a>
+
+</footer>
 
 
  
