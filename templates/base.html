@@ -101,4 +101,36 @@
 
 
 
+{% if not current_user.is_authenticated %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const restrictedLinks = document.querySelectorAll(
+        '.nav-links a, .footer-column a'
+    );
+
+    restrictedLinks.forEach(function(link) {
+
+        link.addEventListener("click", function(event) {
+
+            event.preventDefault();
+
+            const confirmRegister = confirm(
+                "You need to register or sign in to access this page. Click OK to register."
+            );
+
+            if (confirmRegister) {
+                window.location.href = "{{ url_for('auth.register') }}";
+            }
+
+        });
+
+    });
+
+});
+</script>
+{% endif %}
+</body>
+</html>
+
 </body>
