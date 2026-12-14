@@ -67,19 +67,40 @@ border-radius:5px;
 
 }
 
+
 .hero {
     min-height: 550px;
     display: flex;
     align-items: center;
-    padding: 70px 10%;
-    background:
-        
-        url("/static/css/images/hero.jpg");
+    justify-content: center;
+    padding: 60px 7%;
 
-    background-size: cover;
+    background-image: url("/static/css/images/homepage-banner.jpg");
+    background-size: contain;
     background-position: center;
+    background-repeat: no-repeat;
+    background-color: #000;
+
+    color: white;
+    text-align: center;
+}
+
+.hero-content {
+    max-width: 850px;
+    margin: auto;
     color: white;
 }
+
+.hero h1 {
+    font-size: 55px;
+    margin-bottom: 20px;
+}
+
+.hero-content p {
+    line-height: 1.8;
+    margin-bottom: 30px;
+}
+
 
 
 .hero-content {
@@ -881,3 +902,18 @@ font-size:13px;
 
 }
 
+@media (max-width: 768px) {
+    .hero {
+        min-height: 450px;
+        padding: 40px 6%;
+        background-size: contain;
+    }
+
+    .hero h1 {
+        font-size: 32px;
+    }
+
+    .hero-content p {
+        font-size: 15px;
+    }
+}
