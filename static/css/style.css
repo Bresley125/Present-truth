@@ -68,28 +68,23 @@ border-radius:5px;
 }
 
 
+
 .hero {
     min-height: 550px;
     display: flex;
     align-items: center;
-    justify-content: center;
-    padding: 60px 7%;
-
-    background-image: url("/static/css/images/homepage-banner.jpg");
-    background-size: contain;
+    padding: 70px 10%;
+    background: url("/static/css/images/hero.jpg");
+    background-size: cover;
     background-position: center;
-    background-repeat: no-repeat;
-    background-color: #000;
-
     color: white;
-    text-align: center;
 }
 
 .hero-content {
-    max-width: 850px;
-    margin: auto;
+    max-width: 650px;
     color: white;
 }
+
 
 .hero h1 {
     font-size: 55px;
@@ -105,7 +100,7 @@ border-radius:5px;
 
 .hero-content {
     max-width: 650px;
-    color:black;
+    color:white;
 }
 
 .eyebrow {
@@ -903,11 +898,7 @@ font-size:13px;
 }
 
 @media (max-width: 768px) {
-    .hero {
-        min-height: 450px;
-        padding: 40px 6%;
-        background-size: contain;
-    }
+   
 
     .hero h1 {
         font-size: 32px;
