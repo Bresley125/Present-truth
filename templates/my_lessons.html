@@ -1,0 +1,54 @@
+
+{% extends "base.html" %}
+
+{% block title %}My Lessons | Present-Truth{% endblock %}
+
+{% block content %}
+
+<section class="lessons-section">
+
+    <h1>My Purchased Lessons</h1>
+    <p>Access the Bible lessons you've successfully purchased.</p>
+
+    <div class="lessons-container">
+
+        {% if purchases %}
+
+            {% for purchase in purchases %}
+
+                <div class="lesson-card">
+
+                    <h2>
+                        {{ purchase.lesson_filename[:-4]
+                        | replace('-', ' ')
+                        | replace('_', ' ')
+                        | title }}
+                    </h2>
+
+                    <p>Payment confirmed!</p>
+
+                    <a
+                        href="{{ url_for('downloads.download_lesson', purchase_id=purchase.id) }}"
+                        class="download-btn">
+                        Download PDF
+                    </a>
+
+                </div>
+
+            {% endfor %}
+
+        {% else %}
+
+            <p>You haven't purchased any lessons yet.</p>
+
+            <a href="{{ url_for('main.lessons') }}" class="download-btn">
+                Browse Lessons
+            </a>
+
+        {% endif %}
+
+    </div>
+
+</section>
+
+{% endblock %}

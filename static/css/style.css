@@ -953,3 +953,11 @@ font-size:13px;
 .download-btn:hover {
     background: #263c32;
 }
+
+.payment-logo {
+    width: 55px;
+    height: 55px;
+    object-fit: contain;
+    display: block;
+    margin: 0 auto 8px;
+}
