@@ -1,25 +1,25 @@
 
-import os
+import logging
 
 from flask import Blueprint, request, jsonify, redirect, url_for, flash
 from flask_login import login_required, current_user
 
 from extensions import db
 from models.purchase import Purchase
-from services.mpesa import initiate_stk_push, query_stk_status, normalize_phone
+from services.mpesa import initiate_stk_push, normalize_phone
 
 
 payments = Blueprint("payments", __name__)
+logger = logging.getLogger(__name__)
 
 
-# Only these six lessons can be purchased.
 ALLOWED_LESSONS = {
     "PROPHECY SEMINAR 2026 Syllabus.pdf",
     "Questions-on-the-Sealing-Message.pdf",
     "How The Trinity Got Into The Seventh Day Adventist Church.pdf",
     "third person of the Godhead Booklet.pdf",
     "DEFENDING 2520 BY JOELRUM-1.pdf",
-    "1905,loughborough,the Great Second Advent Movement.pdf"
+    "1905,loughborough,the Great Second Advent Movement.pdf",
 }
 
 
@@ -27,20 +27,17 @@ ALLOWED_LESSONS = {
 @login_required
 def buy_lesson():
 
-    lesson_filename = request.form.get(
-        "lesson_filename", ""
-    ).strip()
-
-    phone = request.form.get("phone", "").strip()
+    lesson_filename = request.form.get("lesson_filename", "")
+    phone = request.form.get("phone", "")
 
     if lesson_filename not in ALLOWED_LESSONS:
-        flash("Invalid lesson selected.")
+        flash("Invalid lesson selected.", "error")
         return redirect(url_for("main.lessons"))
 
     try:
         phone = normalize_phone(phone)
     except ValueError:
-        flash("Please enter a valid Kenyan M-Pesa number.")
+        flash("Please enter a valid Kenyan phone number.", "error")
         return redirect(url_for("main.lessons"))
 
     purchase = Purchase(
@@ -51,47 +48,51 @@ def buy_lesson():
         status="pending"
     )
 
-    db.session.add(purchase)
-    db.session.commit()
-
     try:
+        db.session.add(purchase)
+        db.session.commit()
 
         response = initiate_stk_push(
             phone=phone,
-            amount=500,
+            amount=purchase.amount,
             account_reference=f"LESSON{purchase.id}"
         )
 
-        checkout_id = response.get("CheckoutRequestID")
-
-        if str(response.get("ResponseCode")) != "0" or not checkout_id:
+        if str(response.get("ResponseCode")) != "0":
             purchase.status = "failed"
             purchase.result_description = response.get(
-                "ResponseDescription", "STK Push was not accepted."
+                "ResponseDescription",
+                "M-Pesa rejected the payment request."
             )
             db.session.commit()
 
-            flash("M-Pesa could not start the payment. Please try again.")
+            flash("Could not start the M-Pesa payment. Please try again.", "error")
+            return redirect(url_for("main.lessons"))
+
+        checkout_id = response.get("CheckoutRequestID")
+
+        if not checkout_id:
+            purchase.status = "failed"
+            purchase.result_description = "Missing CheckoutRequestID."
+            db.session.commit()
+
+            flash("Payment could not be started. Please try again.", "error")
             return redirect(url_for("main.lessons"))
 
         purchase.checkout_request_id = checkout_id
         purchase.merchant_request_id = response.get("MerchantRequestID")
-
         db.session.commit()
 
-        flash("Check your phone for the M-Pesa payment prompt.")
+        flash(
+            "Check your phone and follow the M-Pesa payment prompt.",
+            "success"
+        )
 
     except Exception:
         db.session.rollback()
+        logger.exception("Could not initiate lesson payment.")
 
-        purchase = db.session.get(Purchase, purchase.id)
-
-        if purchase:
-            purchase.status = "failed"
-            purchase.result_description = "Payment request could not be started."
-            db.session.commit()
-
-        flash("We couldn't start the payment. Please try again later.")
+        flash("Something went wrong while starting payment.", "error")
 
     return redirect(url_for("main.lessons"))
 
@@ -99,125 +100,101 @@ def buy_lesson():
 @payments.route("/mpesa/callback", methods=["POST"])
 def mpesa_callback():
 
-    data = request.get_json(silent=True) or {}
+    try:
+        data = request.get_json(silent=True) or {}
 
-    callback = data.get("Body", {}).get("stkCallback", {})
+        callback = (
+            data.get("Body", {})
+            .get("stkCallback", {})
+        )
 
-    checkout_id = callback.get("CheckoutRequestID")
-    callback_code = callback.get("ResultCode")
+        checkout_id = callback.get("CheckoutRequestID")
+        merchant_id = callback.get("MerchantRequestID")
+        result_code = callback.get("ResultCode")
+        result_description = callback.get("ResultDesc", "")
 
-    if not checkout_id:
-        return jsonify({
-            "ResultCode": 0,
-            "ResultDesc": "Callback received"
-        })
+        if not checkout_id or result_code is None:
+            return jsonify({"Result": "Accepted"}), 200
 
-    purchase = Purchase.query.filter_by(
-        checkout_request_id=checkout_id
-    ).first()
+        purchase = Purchase.query.filter_by(
+            checkout_request_id=checkout_id
+        ).first()
 
-    if not purchase:
-        return jsonify({
-            "ResultCode": 0,
-            "ResultDesc": "Unknown payment"
-        })
+        if not purchase:
+            return jsonify({"Result": "Accepted"}), 200
 
-    if purchase.status == "success":
-        return jsonify({
-            "ResultCode": 0,
-            "ResultDesc": "Already processed"
-        })
+        # Ignore callbacks for purchases already processed.
+        if purchase.status != "pending":
+            return jsonify({"Result": "Accepted"}), 200
 
-    if str(callback_code) != "0":
+        # Check that the merchant request belongs to this purchase.
+        if (
+            not purchase.merchant_request_id
+            or str(merchant_id) != str(purchase.merchant_request_id)
+        ):
+            logger.warning("Merchant request ID mismatch.")
+            return jsonify({"Result": "Accepted"}), 200
 
-        purchase.status = "failed"
-        purchase.result_code = str(callback_code)
-        purchase.result_description = callback.get("ResultDesc", "")
+        purchase.result_code = str(result_code)
+        purchase.result_description = result_description
+
+        # A nonzero result means the payment was unsuccessful.
+        if str(result_code) != "0":
+            purchase.status = "failed"
+            db.session.commit()
+            return jsonify({"Result": "Accepted"}), 200
+
+        # Read the successful payment metadata.
+        metadata = (
+            callback.get("CallbackMetadata", {})
+            .get("Item", [])
+        )
+
+        details = {
+            item.get("Name"): item.get("Value")
+            for item in metadata
+            if isinstance(item, dict) and item.get("Name")
+        }
+
+        receipt = details.get("MpesaReceiptNumber")
+        amount = details.get("Amount")
+        callback_phone = details.get("PhoneNumber")
+
+        if not receipt or amount is None or callback_phone is None:
+            logger.warning("Payment callback is missing required metadata.")
+            return jsonify({"Result": "Accepted"}), 200
+
+        try:
+            callback_phone = normalize_phone(callback_phone)
+            amount = float(amount)
+        except (ValueError, TypeError):
+            logger.warning("Invalid payment metadata.")
+            return jsonify({"Result": "Accepted"}), 200
+
+        # Confirm amount and phone match the original purchase.
+        if amount != purchase.amount or callback_phone != purchase.phone:
+            logger.warning("Payment amount or phone mismatch.")
+            return jsonify({"Result": "Accepted"}), 200
+
+        # Prevent a receipt from being reused for another purchase.
+        existing_receipt = Purchase.query.filter(
+            Purchase.mpesa_receipt == receipt,
+            Purchase.id != purchase.id
+        ).first()
+
+        if existing_receipt:
+            logger.warning("Duplicate M-Pesa receipt detected.")
+            return jsonify({"Result": "Accepted"}), 200
+
+        purchase.mpesa_receipt = receipt
+        purchase.status = "success"
 
         db.session.commit()
 
-        return jsonify({
-            "ResultCode": 0,
-            "ResultDesc": "Payment was not successful"
-        })
-
-    # Ask Safaricom to verify the transaction.
-    try:
-
-        verification = query_stk_status(checkout_id)
+        return jsonify({"Result": "Accepted"}), 200
 
     except Exception:
+        db.session.rollback()
+        logger.exception("M-Pesa callback processing failed.")
 
-        # Leave it pending if Safaricom cannot be reached.
-        return jsonify({
-            "ResultCode": 0,
-            "ResultDesc": "Payment verification is pending"
-        })
-
-    # Verify the actual STK Query result.
-    if str(verification.get("ResultCode")) != "0":
-        return jsonify({
-            "ResultCode": 0,
-            "ResultDesc": "Payment has not been confirmed"
-        })
-
-    if verification.get("CheckoutRequestID") != checkout_id:
-        return jsonify({
-            "ResultCode": 0,
-            "ResultDesc": "Checkout ID mismatch"
-        })
-
-    if (
-        purchase.merchant_request_id
-        and verification.get("MerchantRequestID")
-        != purchase.merchant_request_id
-    ):
-        return jsonify({
-            "ResultCode": 0,
-            "ResultDesc": "Merchant ID mismatch"
-        })
-
-    # Read payment details from the callback.
-    items = callback.get(
-        "CallbackMetadata", {}
-    ).get("Item", [])
-
-    metadata = {
-        item.get("Name"): item.get("Value")
-        for item in items
-    }
-
-    try:
-        paid_amount = float(metadata.get("Amount", 0))
-        paid_phone = normalize_phone(metadata.get("PhoneNumber", ""))
-        receipt = metadata.get("MpesaReceiptNumber")
-
-    except (TypeError, ValueError):
-        return jsonify({
-            "ResultCode": 0,
-            "ResultDesc": "Invalid payment details"
-        })
-
-    if (
-        paid_amount != purchase.amount
-        or paid_phone != purchase.phone
-        or not receipt
-    ):
-        return jsonify({
-            "ResultCode": 0,
-            "ResultDesc": "Payment details do not match"
-        })
-
-    # Payment has passed the checks.
-    purchase.status = "success"
-    purchase.mpesa_receipt = str(receipt)
-    purchase.result_code = "0"
-    purchase.result_description = verification.get("ResultDesc", "")
-
-    db.session.commit()
-
-    return jsonify({
-        "ResultCode": 0,
-        "ResultDesc": "Payment successfully verified"
-    })
-
+        return jsonify({"Result": "Accepted"}), 200

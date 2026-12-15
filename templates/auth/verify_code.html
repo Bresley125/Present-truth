@@ -1,0 +1,80 @@
+
+{% extends "base.html" %}
+
+{% block title %}Verify Code | Present-Truth{% endblock %}
+
+{% block content %}
+
+<section class="auth-section">
+
+    <div class="auth-card">
+
+        <h1>Verify Your Email</h1>
+
+        <p>Enter the 6-digit verification code sent to your email.</p>
+
+        <p>
+            code expires in
+            <strong id="countdown" data-expiry="{{ expires_at }}">40</strong>
+        </p>
+
+        <form method="POST">
+
+            <label>Verification Code</label>
+
+            <input type="text"
+                   name="code"
+                   placeholder="Enter 6-digit code"
+                   maxlength="6"
+                   pattern="[0-9]{6}"
+                   inputmode="numeric"
+                   required>
+
+            <button type="submit">Verify Code</button>
+
+        </form>
+
+        <form method="POST"
+              action="{{ url_for('password_reset.resend_code') }}">
+
+            <button type="submit" id="resend-button" disabled>
+                Resend Code
+            </button>
+
+        </form>
+
+        <p class="auth-switch">
+            <a href="{{ url_for('auth.login') }}">Back to Sign In</a>
+        </p>
+
+    </div>
+
+</section>
+
+<script>
+    const expiry = Number(
+    document.getElementById("countdown").dataset.expiry
+) * 1000;
+    const countdown = document.getElementById("countdown");
+    const resendButton = document.getElementById("resend-button");
+
+    function updateCountdown() {
+        const remaining = Math.max(
+            0,
+            Math.ceil((expiry - Date.now()) / 1000)
+        );
+
+        countdown.textContent = remaining;
+
+        if (remaining === 0) {
+            resendButton.disabled = false;
+        } else {
+            resendButton.disabled = true;
+        }
+    }
+
+    updateCountdown();
+    setInterval(updateCountdown, 250);
+</script>
+
+{% endblock %}

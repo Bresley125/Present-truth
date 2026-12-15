@@ -41,8 +41,12 @@
         {% if current_user.is_authenticated %}
 
             <span class="welcome-user">
-                Welcome, {{ current_user.username }}!
-            </span>
+    Welcome, {{ current_user.username }}!
+</span>
+
+<a href="{{ url_for('auth.logout') }}" class="login-btn">
+    Logout
+</a>
 
         {% else %}
 
