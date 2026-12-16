@@ -8,7 +8,13 @@ import requests
 
 
 # We are using the Safaricom sandbox for testing.
-BASE_URL = "https://sandbox.safaricom.co.ke"
+# M-Pesa environment
+MPESA_ENV = os.getenv("MPESA_ENV", "sandbox").lower()
+
+if MPESA_ENV == "production":
+    BASE_URL = "https://api.safaricom.co.ke"
+else:
+    BASE_URL = "https://sandbox.safaricom.co.ke"
 
 
 def get_access_token():
